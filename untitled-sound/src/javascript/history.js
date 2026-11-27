@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { emptyScore, isEmpty, paintSegment } from './score.js'
+import { emptyScore, firstDraftScore, paintSegment, scoresMatch } from './score.js'
 
 const HISTORY_LIMIT = 50
 
 export function useScoreHistory() {
-  const [score, setScore] = useState(emptyScore)
+  const [score, setScore] = useState(firstDraftScore)
   const live = useRef(score)
   const past = useRef([])
   const future = useRef([])
@@ -62,12 +62,12 @@ export function useScoreHistory() {
     publish(next)
   }
 
-  function clear() {
+  function replaceScore(next) {
     endStroke()
-    if (isEmpty(live.current)) return
+    if (scoresMatch(live.current, next)) return
     remember(live.current)
     future.current = []
-    publish(emptyScore())
+    publish(next)
   }
 
   return {
@@ -80,6 +80,7 @@ export function useScoreHistory() {
     endStroke,
     undo,
     redo,
-    clear
+    clear: () => replaceScore(emptyScore()),
+    loadFirstDraft: () => replaceScore(firstDraftScore())
   }
 }

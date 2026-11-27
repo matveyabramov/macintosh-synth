@@ -13,10 +13,31 @@ export function emptyScore() {
   }
 }
 
-export function isEmpty(score) {
-  return score.pencil.every((row) => row < 0)
-    && score.brush.every((row) => row < 0)
-    && score.stamp.every((lane) => lane.every((hit) => !hit))
+export function firstDraftScore() {
+  return {
+    pencil: [
+      7, -1, 6, 5, -1, 6, 7, -1,
+      4, -1, 5, 6, -1, 7, -1, -1,
+      6, -1, 5, 7, -1, 6, -1, -1,
+      8, -1, 7, 5, -1, 6, 7, -1
+    ],
+    brush: [
+      10, 10, 10, 10, 10, 10, 10, 10,
+      9, 9, 9, 9, 9, 9, 9, 9,
+      11, 11, 11, 11, 11, 11, 11, 11,
+      8, 8, 8, 8, 8, 8, 8, 8
+    ],
+    stamp: [
+      Array.from({ length: STEPS }, (_, step) => step === 0 || step === 16),
+      Array(STEPS).fill(false)
+    ]
+  }
+}
+
+export function scoresMatch(a, b) {
+  return a.pencil.every((row, step) => row === b.pencil[step])
+    && a.brush.every((row, step) => row === b.brush[step])
+    && a.stamp.every((lane, drum) => lane.every((hit, step) => hit === b.stamp[drum][step]))
 }
 
 function paintCell(score, tool, drum, x, y) {

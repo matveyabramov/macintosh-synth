@@ -99,7 +99,11 @@ export function App() {
   }, [])
 
   const menus = [
-    { label: 'File', items: [{ label: 'Clear Canvas', action: history.clear }] },
+    { label: 'File', items: [
+      { label: 'New', action: history.clear },
+      { label: 'Load First Draft', action: history.loadFirstDraft },
+      { label: 'Clear Canvas', action: history.clear }
+    ] },
     { label: 'Edit', items: [
       { label: 'Undo', action: history.undo, disabled: !history.canUndo, shortcut: 'Ctrl/⌘ Z' },
       { label: 'Redo', action: history.redo, disabled: !history.canRedo, shortcut: 'Ctrl/⌘ ⇧ Z' }
