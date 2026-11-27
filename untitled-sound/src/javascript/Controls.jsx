@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState } from 'react'
+import { DRUMS } from './score.js'
+
+export const TOOLS = [
+  { id: 'pencil', name: 'Pencil', label: 'PENCIL / MELODY', icon: 'M5 22L22 5l5 5-17 17-6 1zM18 9l5 5M5 22l5 5' },
+  { id: 'brush', name: 'Brush', label: 'BRUSH / HARMONY', icon: 'M8 17L22 4l6 6-14 14zM8 17c-5 1-3 7-5 10 5 1 11-2 11-7M11 14l7 7' },
+  { id: 'stamp', name: 'Stamp', label: 'STAMP / RHYTHM', icon: 'M5 23h22v5H5zM10 19h12v4H10zM13 18v-6a5 5 0 1 1 6 0v6' },
+  { id: 'eraser', name: 'Eraser', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13l12 12M19 28h10' }
+]
+
+export function MenuBar({ menus, onHelp }) {
+  const [open, setOpen] = useState(null)
+  const root = useRef(null)
+  const trigger = useRef(null)
+
+  useEffect(() => {
+    if (open === null) return
+
+    function closeOutside(event) {
+      if (!root.current.contains(event.target)) setOpen(null)
+    }
+
+    function closeWithEscape(event) {
+      if (event.key !== 'Escape') return
+      setOpen(null)
+      trigger.current?.focus()
+    }
+
+    document.addEventListener('pointerdown', closeOutside)
+    document.addEventListener('keydown', closeWithEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside)
+      document.removeEventListener('keydown', closeWithEscape)
+    }
+  }, [open])
+
+  return (
+    <nav className="menubar" aria-label="Application menu" ref={root} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null)
+    }}>
+      <span aria-hidden="true">◆</span>
+      {menus.map(({ label, items }) => (
+        <div className="menu" key={label}>
+          <button
+            type="button"
+            className="menu-trigger"
+            aria-expanded={open === label}
+            aria-controls={open === label ? `menu-${label}` : undefined}
+            onClick={(event) => {
+              trigger.current = event.currentTarget
+              setOpen(open === label ? null : label)
+            }}
+          >
+            {label}
+          </button>
+          {open === label && (
+            <ul className="menu-popover" id={`menu-${label}`}>
+              {items.map(({ label: item, action, disabled, shortcut }) => (
+                <li key={item}>
+                  <button type="button" disabled={disabled} onClick={() => {
+                    trigger.current?.focus()
+                    setOpen(null)
+                    action()
+                  }}>
+                    {item}
+                    {shortcut && <span aria-hidden="true">{shortcut}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+      <button type="button" className="menu-trigger" aria-haspopup="dialog" onClick={() => {
+        setOpen(null)
+        onHelp()
+      }}>Help</button>
+      <span className="year" aria-hidden="true">1984</span>
+    </nav>
+  )
+}
+
+export function Toolbar({ tool, selectTool, drum, setDrum }) {
+  return (
+    <aside className="toolbar" aria-label="Drawing tools">
+      <div className="tools">
+        {TOOLS.map(({ id, name, icon }, index) => (
+          <button
+            className="tool"
+            type="button"
+            key={id}
+            title={`${name} (${index + 1})`}
+            aria-pressed={id === tool}
+            onClick={() => selectTool(id)}
+          >
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d={icon} /></svg>
+            {name}
+          </button>
+        ))}
+      </div>
+      {tool === 'stamp' && (
+        <div className="drum-picker" role="group" aria-label="Stamp drum">
+          {DRUMS.map((name, index) => (
+            <button type="button" key={name} aria-pressed={index === drum} onClick={() => setDrum(index)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="swatch" aria-hidden="true" />
+      <div className="legend" aria-hidden="true">
+        <b>■ MELODY</b>
+        <b>▧ HARMONY</b>
+        <b>▪ RHYTHM</b>
+      </div>
+    </aside>
+  )
+}
+
+export function SoundSlider({ name, label, value, min, max, valueText, onChange }) {
+  return (
+    <label className="sound-slider">
+      <span className="slider-label">{label}</span>
+      <input
+        type="range"
+        name={name}
+        min={min}
+        max={max}
+        value={value}
+        aria-valuetext={valueText}
+        onChange={(event) => onChange(name, Number(event.target.value))}
+      />
+      <span className="slider-value" aria-hidden="true">{valueText}</span>
+    </label>
+  )
+}
+
+export function Help({ dialogRef }) {
+  return (
+    <dialog className="help-window" ref={dialogRef} aria-labelledby="help-title" lang="ru">
+      <div className="title"><h2 id="help-title">Help</h2></div>
+      <p>Pencil рисует мелодию. Brush добавляет гармонию. Веди кисть горизонтально, чтобы продлить звук.</p>
+      <p>В Stamp выбери Kick или Hi-Hat и нажми в любом месте нужного столбца. Чтобы поставить серию ударов, проведи по нескольким столбцам. Eraser стирает содержимое клетки.</p>
+      <p>Нажми Play и продолжай рисовать. BPM задаёт темп, Pitch меняет высоту нот, Noise добавляет искажение, Volume регулирует громкость.</p>
+      <p><b>Клавиши</b><br />
+        1–4 — инструменты<br />
+        Пробел — Play / Stop<br />
+        Ctrl / ⌘ + Z — Undo<br />
+        Ctrl / ⌘ + Shift + Z — Redo
+      </p>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+  )
+}

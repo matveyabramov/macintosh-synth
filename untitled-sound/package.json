@@ -1,0 +1,14 @@
+{
+  "name": "untitled-sound",
+  "scripts": {
+    "dev": "bun bun.config.dev.js",
+    "clean": "rm -rf dist",
+    "build": "bun run clean && bun run bun.config.prod.js"
+  },
+  "dependencies": {
+    "p5": "^2.3.2",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "tone": "15.1.22"
+  }
+}
