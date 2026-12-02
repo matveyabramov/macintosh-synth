@@ -5,14 +5,17 @@ import { createAudioEngine } from './audio.js'
 import { STEPS } from './score.js'
 
 export const DEFAULT_SOUND = { bpm: 100, pitch: 0, noise: 0, volume: 75 }
+export const DEFAULT_LAYERS = { melody: true, harmony: true, rhythm: true }
 
 export function createSequencer({ readScore, onStep, onPlaying, onError }) {
   const settings = { ...DEFAULT_SOUND }
+  const layers = { ...DEFAULT_LAYERS }
   let context
   let engine
   let transport
   let draw
   let repeatId
+  let startTime
   let generation = 0
   let requested = false
 
@@ -41,15 +44,16 @@ export function createSequencer({ readScore, onStep, onPlaying, onError }) {
       repeatId = transport.scheduleRepeat((time) => {
         const step = Math.round(transport.getTicksAtTime(time) / ticksPerStep) % STEPS
         const duration = 30 / transport.bpm.getValueAtTime(time)
-        engine.playStep(readScore(), step, time, duration)
+        const curveDuration = transport.bpm.getDurationOfTicks(ticksPerStep, time)
+        engine.playStep(readScore(), step, time, duration, curveDuration)
         draw.schedule(() => {
           if (attempt === generation) onStep(step)
         }, time)
       }, '8n', 0)
 
-      const start = context.now() + 0.02
-      engine.open(start)
-      transport.start(start, 0)
+      startTime = context.now() + 0.02
+      engine.open(startTime, readScore(), layers)
+      transport.start(startTime, 0)
     } catch (error) {
       if (attempt !== generation) return
       stop()
@@ -79,6 +83,14 @@ export function createSequencer({ readScore, onStep, onPlaying, onError }) {
     toggle() {
       if (requested) stop()
       else void play()
+    },
+    setLayer(layer, enabled) {
+      layers[layer] = enabled
+      if (repeatId === undefined) return
+
+      const time = context.immediate()
+      if (time >= startTime) engine.setLayer(layer, enabled, time, 240 / settings.bpm)
+      else engine.setLayer(layer, enabled, startTime, 0)
     },
     setParameter(name, value) {
       settings[name] = value

@@ -3,7 +3,7 @@ import { Help, MenuBar, SoundSlider, TOOLS, Toolbar } from './Controls.jsx'
 import { ScoreCanvas } from './ScoreCanvas.jsx'
 import { useScoreHistory } from './history.js'
 import { DRUMS, NOTE_ROWS, ROWS, STEPS, STEPS_PER_BAR } from './score.js'
-import { createSequencer, DEFAULT_SOUND } from './transport.js'
+import { createSequencer, DEFAULT_LAYERS, DEFAULT_SOUND } from './transport.js'
 
 const BAR_COUNT = STEPS / STEPS_PER_BAR
 
@@ -11,11 +11,11 @@ function stepPosition(x) {
   return `BAR ${Math.floor(x / STEPS_PER_BAR) + 1} / ${BAR_COUNT} · STEP ${x + 1}/${STEPS}`
 }
 
-function formatPosition(step, hover, tool, drum) {
+function formatPosition(step, hover, tool) {
   if (step >= 0) return stepPosition(step)
   if (!hover) return `${STEPS} × ${ROWS}`
   const [x, y] = hover
-  if (tool === 'stamp') return `${DRUMS[drum].toUpperCase()} · STEP ${x + 1}/${STEPS}`
+  if (tool === 'stamp' || tool === 'curve') return stepPosition(x)
   if (y >= NOTE_ROWS) return `${DRUMS[y - NOTE_ROWS].toUpperCase()} · STEP ${x + 1}/${STEPS}`
   return stepPosition(x)
 }
@@ -24,6 +24,8 @@ export function App() {
   const history = useScoreHistory()
   const [tool, selectTool] = useState('pencil')
   const [drum, setDrum] = useState(0)
+  const [modes, setModes] = useState({ brush: 'smart', stamp: 'smart' })
+  const [layers, setLayers] = useState(DEFAULT_LAYERS)
   const [sound, setSound] = useState(DEFAULT_SOUND)
   const [step, setStep] = useState(-1)
   const [hover, setHover] = useState(null)
@@ -71,6 +73,12 @@ export function App() {
     sequencer.current?.setParameter(name, value)
   }
 
+  function toggleLayer(name) {
+    const enabled = !layers[name]
+    setLayers({ ...layers, [name]: enabled })
+    sequencer.current?.setLayer(name, enabled)
+  }
+
   shortcuts.current = { toggle, undo: history.undo, redo: history.redo }
   useEffect(() => {
     function keyDown(event) {
@@ -92,7 +100,7 @@ export function App() {
         event.preventDefault()
         if (!event.repeat) toggle()
       }
-      if (/^[1-4]$/.test(key)) selectTool(TOOLS[Number(key) - 1].id)
+      if (/^[1-5]$/.test(key)) selectTool(TOOLS[Number(key) - 1].id)
     }
     window.addEventListener('keydown', keyDown)
     return () => window.removeEventListener('keydown', keyDown)
@@ -119,8 +127,12 @@ export function App() {
     })) }
   ]
   const toolLabel = TOOLS.find(({ id }) => id === tool).label
+  const mode = modes[tool]
+  const auto = history.score.auto !== false
   const status = audioError ? 'AUDIO UNAVAILABLE' : tool === 'stamp'
-    ? `${toolLabel} · ${DRUMS[drum].toUpperCase()}` : toolLabel
+    ? `${toolLabel} · ${DRUMS[drum].toUpperCase()} · ${mode.toUpperCase()}`
+    : tool === 'brush' ? `${toolLabel} · ${mode.toUpperCase()}`
+    : tool === 'curve' ? `${toolLabel} · AUTO ${auto ? 'ON' : 'OFF'}` : toolLabel
   const pitchText = sound.pitch > 0 ? `+${sound.pitch}` : String(sound.pitch).replace('-', '−')
 
   return (
@@ -130,13 +142,18 @@ export function App() {
         <div className="title"><h1>Untitled.sound</h1></div>
 
         <div className="work">
-          <Toolbar tool={tool} selectTool={selectTool} drum={drum} setDrum={setDrum} />
+          <Toolbar
+            tool={tool} selectTool={selectTool} drum={drum} setDrum={setDrum}
+            mode={mode} setMode={(value) => setModes((current) => ({ ...current, [tool]: value }))}
+            auto={auto} toggleAuto={history.toggleAuto} resetCurve={history.resetCurve}
+            layers={layers} toggleLayer={toggleLayer}
+          />
           <div className="score-panel">
             <div className="canvas-slot">
-              <ScoreCanvas score={history.score} tool={tool} drum={drum} step={step} history={history} onHover={setHover} />
+              <ScoreCanvas score={history.score} tool={tool} drum={drum} mode={mode} layers={layers} step={step} history={history} onHover={setHover} />
               <div className="caption">
                 <span>← TIME / 4 BARS →</span>
-                <span>↑ PITCH · KICK / HAT BELOW</span>
+                <span>{tool === 'curve' ? '↑ BRIGHT / DARK ↓' : '↑ PITCH · KICK / HAT BELOW'}</span>
               </div>
             </div>
           </div>
@@ -159,7 +176,7 @@ export function App() {
         </div>
         <div className="status">
           <span role="status">{status}</span>
-          <span className="position">{formatPosition(step, hover, tool, drum)}</span>
+          <span className="position">{formatPosition(step, hover, tool)}</span>
         </div>
       </main>
       <Help dialogRef={help} />

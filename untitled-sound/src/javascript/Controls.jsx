@@ -5,7 +5,14 @@ export const TOOLS = [
   { id: 'pencil', name: 'Pencil', label: 'PENCIL / MELODY', icon: 'M5 22L22 5l5 5-17 17-6 1zM18 9l5 5M5 22l5 5' },
   { id: 'brush', name: 'Brush', label: 'BRUSH / HARMONY', icon: 'M8 17L22 4l6 6-14 14zM8 17c-5 1-3 7-5 10 5 1 11-2 11-7M11 14l7 7' },
   { id: 'stamp', name: 'Stamp', label: 'STAMP / RHYTHM', icon: 'M5 23h22v5H5zM10 19h12v4H10zM13 18v-6a5 5 0 1 1 6 0v6' },
-  { id: 'eraser', name: 'Eraser', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13l12 12M19 28h10' }
+  { id: 'eraser', name: 'Eraser', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13l12 12M19 28h10' },
+  { id: 'curve', name: 'Curve', label: 'CURVE / BRIGHTNESS', icon: 'M3 23h3c6 0 7-14 13-14s5 8 10 8' }
+]
+
+const LAYERS = [
+  { id: 'melody', name: 'Melody', pattern: '■' },
+  { id: 'harmony', name: 'Harmony', pattern: '▧' },
+  { id: 'rhythm', name: 'Rhythm', pattern: '▪' }
 ]
 
 export function MenuBar({ menus, onHelp }) {
@@ -80,7 +87,7 @@ export function MenuBar({ menus, onHelp }) {
   )
 }
 
-export function Toolbar({ tool, selectTool, drum, setDrum }) {
+export function Toolbar({ tool, selectTool, drum, setDrum, mode, setMode, auto, toggleAuto, resetCurve, layers, toggleLayer }) {
   return (
     <aside className="toolbar" aria-label="Drawing tools">
       <div className="tools">
@@ -98,20 +105,42 @@ export function Toolbar({ tool, selectTool, drum, setDrum }) {
           </button>
         ))}
       </div>
-      {tool === 'stamp' && (
-        <div className="drum-picker" role="group" aria-label="Stamp drum">
-          {DRUMS.map((name, index) => (
-            <button type="button" key={name} aria-pressed={index === drum} onClick={() => setDrum(index)}>
-              {name}
-            </button>
-          ))}
+      {(tool === 'stamp' || tool === 'brush' || tool === 'curve') && (
+        <div className="tool-options">
+          {tool === 'stamp' && (
+            <div className="tool-options-row" role="group" aria-label="Stamp drum">
+              {DRUMS.map((name, index) => (
+                <button type="button" key={name} aria-pressed={index === drum} onClick={() => setDrum(index)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+          {tool === 'curve' ? (
+            <div className="curve-options" role="group" aria-label="Curve settings">
+              <button type="button" aria-label="Curve automation" aria-pressed={auto} onClick={toggleAuto}>
+                Auto {auto ? 'On' : 'Off'}
+              </button>
+              <button type="button" onClick={resetCurve}>Reset Curve</button>
+            </div>
+          ) : (
+            <div className="tool-options-row" role="group" aria-label="Drawing mode">
+              {['smart', 'free'].map((option) => (
+                <button type="button" key={option} aria-pressed={mode === option} onClick={() => setMode(option)}>
+                  {option === 'smart' ? 'Smart' : 'Free'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <div className="swatch" aria-hidden="true" />
-      <div className="legend" aria-hidden="true">
-        <b>■ MELODY</b>
-        <b>▧ HARMONY</b>
-        <b>▪ RHYTHM</b>
+      <div className="legend" role="group" aria-label="Musical layers">
+        {LAYERS.map(({ id, name, pattern }) => (
+          <button type="button" key={id} aria-label={name} aria-pressed={layers[id]} onClick={() => toggleLayer(id)}>
+            <span aria-hidden="true">{pattern}</span> <span className="layer-name">{name}</span>
+          </button>
+        ))}
       </div>
     </aside>
   )
@@ -139,11 +168,12 @@ export function Help({ dialogRef }) {
   return (
     <dialog className="help-window" ref={dialogRef} aria-labelledby="help-title" lang="ru">
       <div className="title"><h2 id="help-title">Help</h2></div>
-      <p>Pencil рисует мелодию. Brush добавляет гармонию. Веди кисть горизонтально, чтобы продлить звук.</p>
-      <p>В Stamp выбери Kick или Hi-Hat и нажми в любом месте нужного столбца. Чтобы поставить серию ударов, проведи по нескольким столбцам. Eraser стирает содержимое клетки.</p>
+      <p>Pencil рисует мелодию. Brush добавляет гармонию, Stamp ставит удары Kick или Hi-Hat. В режиме Smart клик заполняет такт, а перетаскивание захватывает соседние такты. В режиме Free рисуй по шагам. Eraser стирает содержимое клетки.</p>
+      <p>Curve меняет яркость мелодии и гармонии. Рисуй выше для яркого звука и ниже для приглушённого. Auto включает эффект, Reset Curve выпрямляет кривую.</p>
+      <p>Нажми Melody, Harmony или Rhythm, чтобы плавно убрать или вернуть слой за один такт.</p>
       <p>Нажми Play и продолжай рисовать. BPM задаёт темп, Pitch меняет высоту нот, Noise добавляет искажение, Volume регулирует громкость.</p>
       <p><b>Клавиши</b><br />
-        1–4 — инструменты<br />
+        1–5 — инструменты, 5 — Curve<br />
         Пробел — Play / Stop<br />
         Ctrl / ⌘ + Z — Undo<br />
         Ctrl / ⌘ + Shift + Z — Redo

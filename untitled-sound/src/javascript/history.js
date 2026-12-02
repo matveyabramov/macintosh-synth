@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { emptyScore, firstDraftScore, paintSegment, scoresMatch } from './score.js'
+import { emptyScore, firstDraftScore, NEUTRAL_CURVE, paintSegment, scoresMatch } from './score.js'
 
 const HISTORY_LIMIT = 50
 
@@ -41,8 +41,8 @@ export function useScoreHistory() {
     publish(next)
   }
 
-  function beginStroke(point, tool, drum) {
-    stroke.current = { point, tool, drum, recorded: false }
+  function beginStroke(point, tool, drum, mode) {
+    stroke.current = { point, tool, drum, mode, recorded: false }
     extendStroke(point)
   }
 
@@ -80,6 +80,8 @@ export function useScoreHistory() {
     endStroke,
     undo,
     redo,
+    toggleAuto: () => replaceScore({ ...live.current, auto: live.current.auto === false }),
+    resetCurve: () => replaceScore({ ...live.current, curve: [...NEUTRAL_CURVE] }),
     clear: () => replaceScore(emptyScore()),
     loadFirstDraft: () => replaceScore(firstDraftScore())
   }

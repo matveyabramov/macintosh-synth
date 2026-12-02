@@ -203,16 +203,26 @@ h2 {
   fill: none;
 }
 
-.drum-picker {
+.tool-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
+  gap: 4px;
   margin-top: 8px;
 }
 
-.drum-picker button {
+.tool-options-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.curve-options {
+  display: grid;
+  gap: 4px;
+}
+
+.tool-options button {
   min-height: 25px;
-  padding: 0 2px;
+  padding: 0 3px;
   font-size: 10px;
   white-space: nowrap;
 }
@@ -229,13 +239,33 @@ h2 {
 }
 
 .legend {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
   margin-top: 12px;
-  font-size: 10px;
-  line-height: 1.55;
 }
 
-.legend b {
-  display: block;
+.legend button,
+.legend button[aria-pressed='true'] {
+  border: 0;
+  padding: 2px 3px 2px 0;
+  background: #fff;
+  color: #111;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.legend button[aria-pressed='false'] {
+  color: #555;
+}
+
+.legend button[aria-pressed='false'] .layer-name {
+  text-decoration: line-through;
+}
+
+.legend button[aria-pressed]:hover {
+  background: #e8e8e8;
 }
 
 .score-panel {
@@ -459,15 +489,32 @@ canvas {
   }
 
   .tools {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .drum-picker {
-    width: min(100%, 150px);
+  .tool-options,
+  .curve-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
-  .swatch,
+  .tool-options-row button {
+    min-width: 46px;
+  }
+
   .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 5px;
+  }
+
+  .legend button {
+    min-height: 25px;
+  }
+
+  .swatch {
     display: none;
   }
 
@@ -476,6 +523,7 @@ canvas {
   }
 
   .caption {
+    min-width: min(100cqw, 250px);
     font-size: 9px;
   }
 
@@ -546,6 +594,36 @@ canvas {
     --outer-bottom: 8px;
     --title-gap: 8px;
     --transport-gap: 8px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 8px;
+  }
+
+  .tools {
+    flex-basis: 100%;
+  }
+
+  .tool-options,
+  .legend {
+    margin-top: 0;
+  }
+
+  .tool-options-row button {
+    min-width: 0;
+  }
+
+  .legend {
+    flex: 1 0 100px;
+    gap: 0 4px;
+  }
+
+  .legend button {
+    min-height: 20px;
+    font-size: 9px;
   }
 
   .tool {

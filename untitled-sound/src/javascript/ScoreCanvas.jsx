@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import p5 from 'p5'
-import { NOTE_ROWS, ROWS, STEPS, STEPS_PER_BAR } from './score.js'
+import { barStart, NEUTRAL_CURVE, NOTE_ROWS, ROWS, STAMP_PATTERNS, STEPS, STEPS_PER_BAR } from './score.js'
 
 const CELL = 30
 const WIDTH = STEPS * CELL
@@ -41,23 +41,26 @@ function paintGrid(g, activeDrum, pixel) {
   }
 }
 
-function paintScore(g, score) {
+function paintScore(g, score, layers, editingCurve) {
   for (let step = 0; step < STEPS; step += 1) {
     const x = step * CELL
     const brush = score.brush[step]
     const pencil = score.pencil[step]
 
-    g.fillStyle = '#111'
     if (brush >= 0) {
+      g.fillStyle = editingCurve || !layers.harmony ? '#bbb' : '#111'
       for (let row = 0; row < 5; row += 1) {
         for (let column = row % 2; column < 5; column += 2) {
           g.fillRect(x + column * 6, brush * CELL + row * 6, 6, 6)
         }
       }
     }
-    if (pencil >= 0) g.fillRect(x, pencil * CELL, pencil === brush ? CELL / 2 : CELL, CELL)
+    if (pencil >= 0) {
+      g.fillStyle = editingCurve || !layers.melody ? '#bbb' : '#111'
+      g.fillRect(x, pencil * CELL, pencil === brush ? CELL / 2 : CELL, CELL)
+    }
 
-    g.fillStyle = '#555'
+    g.fillStyle = editingCurve || !layers.rhythm ? '#bbb' : '#555'
     for (const [index, lane] of score.stamp.entries()) {
       if (lane[step]) g.fillRect(x + 3, (NOTE_ROWS + index) * CELL + 3, CELL - 6, CELL - 6)
     }
@@ -79,13 +82,42 @@ function paintCursor(g, step, pixel) {
   g.fill()
 }
 
-function paintPreview(g, column, drum) {
+function paintPreview(g, [column, row], tool, mode, drum) {
+  if (tool !== 'stamp' && (tool !== 'brush' || mode !== 'smart' || row >= NOTE_ROWS)) return
+
   g.save()
   g.strokeStyle = '#111'
   g.lineWidth = 2
   g.setLineDash([4, 3])
-  g.strokeRect(column * CELL + 2, (NOTE_ROWS + drum) * CELL + 2, CELL - 4, CELL - 4)
+  if (tool === 'stamp') {
+    const columns = mode === 'smart' ? STAMP_PATTERNS[drum].map((offset) => barStart(column) + offset) : [column]
+    for (const x of columns) {
+      g.strokeRect(x * CELL + 2, (NOTE_ROWS + drum) * CELL + 2, CELL - 4, CELL - 4)
+    }
+  } else {
+    g.strokeRect(barStart(column) * CELL + 2, row * CELL + 2, STEPS_PER_BAR * CELL - 4, CELL - 4)
+  }
   g.restore()
+}
+
+function paintCurve(g, curve, pixel) {
+  const yAt = (value) => 6 + (1 - value) * (NOTE_ROWS * CELL - 12)
+  g.strokeStyle = '#111'
+  g.lineWidth = Math.max(3, 2 * pixel)
+  g.beginPath()
+  g.moveTo(0, yAt(curve[0]))
+  g.lineTo(CELL / 2, yAt(curve[0]))
+  for (let step = 1; step < STEPS; step += 1) {
+    const x = step * CELL + CELL / 2
+    const y = yAt(curve[step])
+    g.bezierCurveTo(x - CELL * 2 / 3, yAt(curve[step - 1]), x - CELL / 3, y, x, y)
+  }
+  g.lineTo(WIDTH, yAt(curve[STEPS - 1]))
+  g.stroke()
+  g.fillStyle = '#111'
+  for (const [step, value] of curve.entries()) {
+    g.fillRect(step * CELL + CELL / 2 - 3, yAt(value) - 3, 6, 6)
+  }
 }
 
 function pointAt(canvas, event) {
@@ -106,18 +138,22 @@ function sameCell(a, b) {
 }
 
 export function ScoreCanvas(props) {
-  const { score, tool, drum, step, history, onHover } = props
+  const { score, tool, drum, mode, layers, step, history, onHover } = props
   const mount = useRef(null)
   const canvas = useRef(null)
   const sketch = useRef(null)
   const model = useRef(props)
   const hover = useRef(null)
   const drag = useRef(null)
+  const canvasLabel = tool === 'curve'
+    ? 'Brightness automation, 32 steps, Bright at the top and Dark at the bottom'
+    : 'Score, 32 steps, 14 note rows, and 2 drum rows'
 
   useLayoutEffect(() => {
-    model.current = { score, tool, drum, step }
+    model.current = { score, tool, drum, mode, layers, step, canvasLabel }
+    canvas.current?.setAttribute('aria-label', canvasLabel)
     sketch.current?.redraw()
-  }, [score, tool, drum, step])
+  }, [score, tool, drum, mode, layers, step, canvasLabel])
 
   useEffect(() => {
     let observer
@@ -129,7 +165,7 @@ export function ScoreCanvas(props) {
         elt.style.removeProperty('width')
         elt.style.removeProperty('height')
         elt.tabIndex = 0
-        elt.setAttribute('aria-label', 'Score, 32 steps, 14 note rows, and 2 drum rows')
+        elt.setAttribute('aria-label', model.current.canvasLabel)
         canvas.current = elt
         p.noLoop()
         sketch.current = p
@@ -143,14 +179,16 @@ export function ScoreCanvas(props) {
       }
 
       p.draw = () => {
-        const { score, tool, drum, step } = model.current
+        const { score, tool, drum, mode, layers, step } = model.current
         const selectedDrum = tool === 'stamp' ? drum : null
+        const editingCurve = tool === 'curve'
         const g = p.drawingContext
         p.background('#fff')
         paintGrid(g, selectedDrum, pixel)
-        paintScore(g, score)
+        paintScore(g, score, layers, editingCurve)
+        if (editingCurve) paintCurve(g, score.curve ?? NEUTRAL_CURVE, pixel)
+        if (hover.current) paintPreview(g, hover.current, tool, mode, drum)
         paintCursor(g, step, pixel)
-        if (selectedDrum !== null && hover.current) paintPreview(g, hover.current[0], selectedDrum)
       }
     }, mount.current)
 
@@ -166,7 +204,7 @@ export function ScoreCanvas(props) {
     if (sameCell(hover.current, point)) return
     hover.current = point
     onHover(point)
-    if (tool === 'stamp') sketch.current?.redraw()
+    if (tool === 'stamp' || (tool === 'brush' && mode === 'smart')) sketch.current?.redraw()
   }
 
   function startStroke(event) {
@@ -178,7 +216,7 @@ export function ScoreCanvas(props) {
     const { point } = pointAt(target, event)
     drag.current = { id: event.pointerId, point }
     if (event.pointerType !== 'touch') updateHover(point)
-    history.beginStroke(point, tool, drum)
+    history.beginStroke(point, tool, drum, mode)
   }
 
   function movePointer(event) {
@@ -188,9 +226,13 @@ export function ScoreCanvas(props) {
     if (active && active.id !== event.pointerId) return
     const { point, inside } = pointAt(target, event)
     if (event.pointerType !== 'touch') updateHover(inside ? point : null)
-    if (active && !sameCell(active.point, point)) {
-      history.extendStroke(point)
-      active.point = point
+    if (!active) return
+    const samples = event.nativeEvent.getCoalescedEvents?.() ?? []
+    for (const sample of [...samples, event]) {
+      const { point: next } = pointAt(target, sample)
+      if (sameCell(active.point, next)) continue
+      history.extendStroke(next)
+      active.point = next
     }
   }
 
