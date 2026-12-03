@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { DRUMS } from './score.js'
 
 export const TOOLS = [
-  { id: 'pencil', name: 'Pencil', label: 'PENCIL / MELODY', icon: 'M5 22L22 5l5 5-17 17-6 1zM18 9l5 5M5 22l5 5' },
-  { id: 'brush', name: 'Brush', label: 'BRUSH / HARMONY', icon: 'M8 17L22 4l6 6-14 14zM8 17c-5 1-3 7-5 10 5 1 11-2 11-7M11 14l7 7' },
-  { id: 'stamp', name: 'Stamp', label: 'STAMP / RHYTHM', icon: 'M5 23h22v5H5zM10 19h12v4H10zM13 18v-6a5 5 0 1 1 6 0v6' },
-  { id: 'eraser', name: 'Eraser', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13l12 12M19 28h10' },
-  { id: 'curve', name: 'Curve', label: 'CURVE / BRIGHTNESS', icon: 'M3 23h3c6 0 7-14 13-14s5 8 10 8' }
+  { id: 'pencil', name: 'Pencil', key: 'P', label: 'PENCIL / MELODY', icon: 'M5 22L22 5l5 5-17 17-6 1zM18 9l5 5M5 22l5 5' },
+  { id: 'brush', name: 'Brush', key: 'B', label: 'BRUSH / HARMONY', icon: 'M8 17L22 4l6 6-14 14zM8 17c-5 1-3 7-5 10 5 1 11-2 11-7M11 14l7 7' },
+  { id: 'stamp', name: 'Stamp', key: 'S', label: 'STAMP / RHYTHM', icon: 'M5 23h22v5H5zM10 19h12v4H10zM13 18v-6a5 5 0 1 1 6 0v6' },
+  { id: 'eraser', name: 'Eraser', key: 'E', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13l12 12M19 28h10' },
+  { id: 'curve', name: 'Curve', key: 'C', label: 'CURVE / BRIGHTNESS', icon: 'M3 23h3c6 0 7-14 13-14s5 8 10 8' }
 ]
 
-const LAYERS = [
-  { id: 'melody', name: 'Melody', pattern: '■' },
-  { id: 'harmony', name: 'Harmony', pattern: '▧' },
-  { id: 'rhythm', name: 'Rhythm', pattern: '▪' }
+export const DRUM_KEYS = ['K', 'J']
+
+export const LAYERS = [
+  { id: 'melody', name: 'Melody', key: 'M', pattern: '■' },
+  { id: 'harmony', name: 'Harmony', key: 'H', pattern: '▧' },
+  { id: 'rhythm', name: 'Rhythm', key: 'R', pattern: '▪' }
 ]
 
 export function MenuBar({ menus, onHelp }) {
@@ -91,12 +93,12 @@ export function Toolbar({ tool, selectTool, drum, setDrum, mode, setMode, auto, 
   return (
     <aside className="toolbar" aria-label="Drawing tools">
       <div className="tools">
-        {TOOLS.map(({ id, name, icon }, index) => (
+        {TOOLS.map(({ id, name, key, icon }, index) => (
           <button
             className="tool"
             type="button"
             key={id}
-            title={`${name} (${index + 1})`}
+            title={`${name} (${key} / ${index + 1})`}
             aria-pressed={id === tool}
             onClick={() => selectTool(id)}
           >
@@ -110,7 +112,7 @@ export function Toolbar({ tool, selectTool, drum, setDrum, mode, setMode, auto, 
           {tool === 'stamp' && (
             <div className="tool-options-row" role="group" aria-label="Stamp drum">
               {DRUMS.map((name, index) => (
-                <button type="button" key={name} aria-pressed={index === drum} onClick={() => setDrum(index)}>
+                <button type="button" key={name} title={`${name} (${DRUM_KEYS[index]})`} aria-pressed={index === drum} onClick={() => setDrum(index)}>
                   {name}
                 </button>
               ))}
@@ -118,7 +120,7 @@ export function Toolbar({ tool, selectTool, drum, setDrum, mode, setMode, auto, 
           )}
           {tool === 'curve' ? (
             <div className="curve-options" role="group" aria-label="Curve settings">
-              <button type="button" aria-label="Curve automation" aria-pressed={auto} onClick={toggleAuto}>
+              <button type="button" aria-label="Curve automation" title="Curve automation (A)" aria-pressed={auto} onClick={toggleAuto}>
                 Auto {auto ? 'On' : 'Off'}
               </button>
               <button type="button" onClick={resetCurve}>Reset Curve</button>
@@ -136,8 +138,8 @@ export function Toolbar({ tool, selectTool, drum, setDrum, mode, setMode, auto, 
       )}
       <div className="swatch" aria-hidden="true" />
       <div className="legend" role="group" aria-label="Musical layers">
-        {LAYERS.map(({ id, name, pattern }) => (
-          <button type="button" key={id} aria-label={name} aria-pressed={layers[id]} onClick={() => toggleLayer(id)}>
+        {LAYERS.map(({ id, name, key, pattern }) => (
+          <button type="button" key={id} aria-label={name} title={`${name} (${key})`} aria-pressed={layers[id]} onClick={() => toggleLayer(id)}>
             <span aria-hidden="true">{pattern}</span> <span className="layer-name">{name}</span>
           </button>
         ))}
@@ -173,7 +175,11 @@ export function Help({ dialogRef }) {
       <p>Нажми Melody, Harmony или Rhythm, чтобы плавно убрать или вернуть слой за один такт.</p>
       <p>Нажми Play и продолжай рисовать. BPM задаёт темп, Pitch меняет высоту нот, Noise добавляет искажение, Volume регулирует громкость.</p>
       <p><b>Клавиши</b><br />
-        1–5 — инструменты, 5 — Curve<br />
+        {TOOLS.map(({ name, key }) => `${name} (${key})`).join(', ')}<br />
+        1–5 — те же инструменты по порядку<br />
+        {DRUMS.map((name, index) => `Stamp + ${name} (${DRUM_KEYS[index]})`).join(', ')}<br />
+        {LAYERS.map(({ name, key }) => `${name} (${key})`).join(', ')}<br />
+        A — включить или выключить автоматизацию Curve<br />
         Пробел — Play / Stop<br />
         Ctrl / ⌘ + Z — Undo<br />
         Ctrl / ⌘ + Shift + Z — Redo

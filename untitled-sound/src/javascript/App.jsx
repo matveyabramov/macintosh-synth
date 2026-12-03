@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Help, MenuBar, SoundSlider, TOOLS, Toolbar } from './Controls.jsx'
+import { DRUM_KEYS, Help, LAYERS, MenuBar, SoundSlider, TOOLS, Toolbar } from './Controls.jsx'
 import { ScoreCanvas } from './ScoreCanvas.jsx'
 import { useScoreHistory } from './history.js'
 import { DRUMS, NOTE_ROWS, ROWS, STEPS, STEPS_PER_BAR } from './score.js'
@@ -79,16 +79,20 @@ export function App() {
     sequencer.current?.setLayer(name, enabled)
   }
 
-  shortcuts.current = { toggle, undo: history.undo, redo: history.redo }
+  function selectDrum(index) {
+    selectTool('stamp')
+    setDrum(index)
+  }
+
+  shortcuts.current = { toggle, toggleLayer, selectDrum, undo: history.undo, redo: history.redo, toggleAuto: history.toggleAuto }
   useEffect(() => {
     function keyDown(event) {
-      if (event.defaultPrevented || help.current?.open) return
+      if (event.defaultPrevented || event.isComposing || help.current?.open) return
       const target = event.target
-      if (target.isContentEditable || target.matches('textarea, select, input:not([type="range"])')) return
+      if (target instanceof Element && (target.isContentEditable || target.closest('textarea, select, input:not([type="range"]), [role="textbox"]'))) return
 
-      const { toggle, undo, redo } = shortcuts.current
-      const key = event.key.toLowerCase()
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && key === 'z') {
+      const { toggle, toggleLayer, selectDrum, undo, redo, toggleAuto } = shortcuts.current
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyZ') {
         event.preventDefault()
         if (event.shiftKey) redo()
         else undo()
@@ -96,11 +100,19 @@ export function App() {
       }
 
       if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.code === 'Space' && !target.matches('button, input')) {
-        event.preventDefault()
-        if (!event.repeat) toggle()
-      }
-      if (/^[1-5]$/.test(key)) selectTool(TOOLS[Number(key) - 1].id)
+      const letter = event.code.startsWith('Key') ? event.code.slice(3) : ''
+      const tool = TOOLS.find(({ key }, index) => letter === key || event.key === String(index + 1))
+      const layer = LAYERS.find(({ key }) => letter === key)
+      const drum = DRUM_KEYS.indexOf(letter)
+      if (!tool && !layer && drum < 0 && letter !== 'A' && event.code !== 'Space') return
+
+      event.preventDefault()
+      if (event.repeat) return
+      if (tool) selectTool(tool.id)
+      else if (layer) toggleLayer(layer.id)
+      else if (drum >= 0) selectDrum(drum)
+      else if (letter === 'A') toggleAuto()
+      else toggle()
     }
     window.addEventListener('keydown', keyDown)
     return () => window.removeEventListener('keydown', keyDown)
@@ -120,11 +132,18 @@ export function App() {
       { label: 'Play', action: play, disabled: playing },
       { label: 'Stop', action: stop, disabled: !playing }
     ] },
-    { label: 'Tools', items: TOOLS.map(({ id, name }, index) => ({
-      label: name,
-      shortcut: String(index + 1),
-      action: () => selectTool(id)
-    })) }
+    { label: 'Tools', items: [
+      ...TOOLS.map(({ id, name, key }, index) => ({
+        label: name,
+        shortcut: `${key} / ${index + 1}`,
+        action: () => selectTool(id)
+      })),
+      ...DRUMS.map((name, index) => ({
+        label: name,
+        shortcut: DRUM_KEYS[index],
+        action: () => selectDrum(index)
+      }))
+    ] }
   ]
   const toolLabel = TOOLS.find(({ id }) => id === tool).label
   const mode = modes[tool]
