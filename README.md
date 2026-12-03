@@ -9,7 +9,7 @@ Untitled.sound — музыкальный инструмент, вдохновл
 Ссылка будет добавлена после публикации на GitHub Pages.
 
 ## Скриншот
-<img width="2940" height="1602" alt="image" src="https://github.com/user-attachments/assets/9cf24eda-bd90-48f5-a6a1-d6f240701a57" />
+<img width="2940" height="1602" alt="image" src="https://github.com/user-attachments/assets/883a2324-b8c0-432d-9c4d-237854a3afe3" />
 
 ## Автор
 
