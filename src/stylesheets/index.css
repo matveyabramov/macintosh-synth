@@ -203,6 +203,11 @@ h2 {
   fill: none;
 }
 
+.tool .brush-icon {
+  background: currentColor;
+  mask: url('../icons/brush.svg') center / contain no-repeat;
+}
+
 .tool-options {
   display: grid;
   gap: 4px;
