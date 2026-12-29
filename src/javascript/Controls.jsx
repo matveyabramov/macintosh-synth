@@ -5,7 +5,7 @@ export const TOOLS = [
   { id: 'pencil', name: 'Pencil', key: 'P', label: 'PENCIL / MELODY', icon: 'M5 22L22 5l5 5-17 17-6 1zM18 9l5 5M5 22l5 5' },
   { id: 'brush', name: 'Brush', key: 'B', label: 'BRUSH / HARMONY', iconClass: 'brush-icon' },
   { id: 'stamp', name: 'Stamp', key: 'S', label: 'STAMP / RHYTHM', icon: 'M5 23h22v5H5zM10 19h12v4H10zM13 18v-6a5 5 0 1 1 6 0v6' },
-  { id: 'eraser', name: 'Eraser', key: 'E', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13l12 12M19 28h10' },
+  { id: 'eraser', name: 'Eraser', key: 'E', label: 'ERASER / ALL LAYERS', icon: 'M4 20L17 6l12 12-10 10h-7zM11 13L22 24M19 28h10' },
   { id: 'curve', name: 'Curve', key: 'C', label: 'CURVE / BRIGHTNESS', icon: 'M3 23h3c6 0 7-14 13-14s5 8 10 8' }
 ]
 
